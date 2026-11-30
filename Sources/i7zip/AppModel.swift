@@ -144,6 +144,7 @@ final class AppModel: ObservableObject {
     init() {
         if let exe = AppInfo.sevenZipURL {
             service = ArchiveService(sevenZip: SevenZip(executable: exe))
+            ArchiveService.diagnostics = { line in NSLog("%@", line) }
         } else {
             service = nil
         }
@@ -299,7 +300,8 @@ final class AppModel: ObservableObject {
         let pw = archivePassword
         Task {
             do {
-                let url = try await service.extractForDrag(archive, password: pw, archivePath: node.archivePath)
+                let url = try await service.extractForDrag(archive, password: pw, archivePath: node.archivePath,
+                                                           untaggedVolume: { dest in await Alerts.confirmUntagged(destination: dest) })
                 NSWorkspace.shared.open(url)
             } catch SevenZipError.passwordRequired {
                 Alerts.info("Password needed", "Extract this archive once with its password, then try again.")
@@ -365,6 +367,7 @@ final class AppModel: ObservableObject {
         do {
             let result = try await service.extract(archive, password: password, selection: sel, destination: destination,
                                                    conflict: { info in await Alerts.askConflict(info) },
+                                                   untaggedVolume: { dest in await Alerts.confirmUntagged(destination: dest) },
                                                    job: job, onProgress: progressHandler())
             finishJob()
             if let pw = password { rememberWorkingPassword(pw, for: archive.displayURL) }

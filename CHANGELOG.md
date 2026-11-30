@@ -33,3 +33,6 @@ First alpha of i7zip, an unofficial macOS interface for 7-Zip.
   temporary folder; gz/xz keep the file's extension in the default name;
   clearer messages for damaged or truncated archives; About shows
   "Version 0.1.0 (alpha)".
+- Extracting a downloaded archive to a disk that can't keep macOS's
+  downloaded-file safety tag (SMB shares, FAT, exFAT) asks first, with Cancel
+  as the default, instead of failing.

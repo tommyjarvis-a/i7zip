@@ -360,6 +360,42 @@ public enum SelfTest {
         check("compressed tar: extracted items", try await svc.extract(tgzOpened, password: nil, destination: d3, conflict: keepBoth).extracted)
         tgzOpened.close()
 
+        // N2: a destination that can't hold xattrs (simulated ENOTSUP on one folder).
+        struct RefusingVolume: ExtendedAttributes {
+            let base: any ExtendedAttributes; let refused: String; let code: Int32
+            func value(_ name: String, at path: String) -> Data? { base.value(name, at: path) }
+            func set(_ name: String, _ value: Data, at path: String) throws {
+                if path.hasPrefix(refused) { throw XattrError(path: path, code: code) }
+                try base.set(name, value, at: path)
+            }
+        }
+        let smb = root.appendingPathComponent("q-novolume", isDirectory: true)
+        try fm.createDirectory(at: smb, withIntermediateDirectories: true)
+        let svcNo = ArchiveService(sevenZip: svc.sevenZip, xattrs: RefusingVolume(base: xa, refused: smb.path, code: ENOTSUP))
+        let openedNo = try await svcNo.open(q7z)
+        do {
+            _ = try await svcNo.extract(openedNo, password: nil, destination: smb, conflict: keepBoth, untaggedVolume: { _ in false })
+            log.fail("untagged volume: Cancel", "extracted anyway")
+        } catch SevenZipError.cancelled {
+            log.check("untagged volume: Cancel leaves nothing", ((try? fm.contentsOfDirectory(atPath: smb.path)) ?? []).isEmpty)
+        }
+        let previousDiag = ArchiveService.diagnostics
+        ArchiveService.diagnostics = { _ in }
+        let anyway = try await svcNo.extract(openedNo, password: nil, destination: smb, conflict: keepBoth, untaggedVolume: { _ in true })
+        ArchiveService.diagnostics = previousDiag
+        let untaggedItems = anyway.extracted.flatMap { Quarantine.items(under: $0) }
+        log.check("untagged volume: Extract Anyway extracts without tags", anyway.untagged && !untaggedItems.isEmpty
+                  && untaggedItems.allSatisfy { xa.value(Quarantine.attribute, at: $0) == nil }, "\(untaggedItems.count) items")
+        let svcIO = ArchiveService(sevenZip: svc.sevenZip, xattrs: RefusingVolume(base: xa, refused: smb.path, code: EIO))
+        let ioDest = smb.appendingPathComponent("io", isDirectory: true)
+        try fm.createDirectory(at: ioDest, withIntermediateDirectories: true)
+        do {
+            _ = try await svcIO.extract(try await svcIO.open(q7z), password: nil, destination: ioDest, conflict: keepBoth, untaggedVolume: { _ in true })
+            log.fail("untagged volume: other errors fail closed", "extracted")
+        } catch is XattrError {
+            log.check("untagged volume: other errors fail closed", ((try? fm.contentsOfDirectory(atPath: ioDest.path)) ?? []).isEmpty)
+        }
+
         // Unquarantined archives add nothing.
         let d4 = root.appendingPathComponent("q-none", isDirectory: true)
         try fm.createDirectory(at: d4, withIntermediateDirectories: true)

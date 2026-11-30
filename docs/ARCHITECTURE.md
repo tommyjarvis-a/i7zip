@@ -119,7 +119,16 @@ Wrong password detection: 7zz prints "Wrong password" (data or headers) or
    still checks apps and scripts from a downloaded archive. This covers extract,
    drag-out and double-click Open (both use `extractForDrag`) and the inner tar
    unpacked for `.tar.gz`-style archives. A failure on a file or folder stops
-   the extraction. `LSFileQuarantineEnabled` is set in Info.plist as well.
+   the extraction. Before 7zz runs, a scratch file in the staging folder is
+   tagged as a probe. If the volume can't hold xattrs (ENOTSUP/EOPNOTSUPP/EPERM:
+   SMB shares, FAT, exFAT), the user is asked once: "This location can't keep
+   macOS's downloaded-file safety tag. Extract anyway?" (Cancel is the default;
+   Cancel writes nothing). "Extract Anyway" extracts without tags and logs one
+   line. Any other errno fails closed. The same question is asked (once) if the
+   volume refuses later despite the probe. i7zip deliberately does not set
+   `LSFileQuarantineEnabled`: that would quarantine everything the app writes,
+   including archives the user creates and output from local, unquarantined
+   archives; Archive Utility doesn't use it either.
 4. **Move** each top-level result (or each selected item, without its parent
    folders) into the destination. Several top-level items from "extract all"
    are wrapped in a folder named after the archive. Existing names prompt

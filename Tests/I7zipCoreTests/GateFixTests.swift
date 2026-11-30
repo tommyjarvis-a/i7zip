@@ -5,10 +5,11 @@ import XCTest
 final class MemoryXattrs: ExtendedAttributes, @unchecked Sendable {
     private let lock = NSLock()
     private var store: [String: [String: Data]] = [:]
-    var failOn: (String) -> Bool = { _ in false }
+    /// errno to fail `set` with for a path, or nil to succeed.
+    var failOn: (String) -> Int32? = { _ in nil }
     func value(_ name: String, at path: String) -> Data? { lock.lock(); defer { lock.unlock() }; return store[path]?[name] }
     func set(_ name: String, _ value: Data, at path: String) throws {
-        if failOn(path) { throw XattrError(path: path, code: 1) }
+        if let code = failOn(path) { throw XattrError(path: path, code: code) }
         lock.lock(); defer { lock.unlock() }; store[path, default: [:]][name] = value
     }
 }
@@ -53,9 +54,9 @@ final class QuarantineTests: XCTestCase {
 
     func testFailureOnRegularFileThrowsButSymlinkIsTolerated() throws {
         let xa = MemoryXattrs()
-        xa.failOn = { $0.hasSuffix("/link") }
+        xa.failOn = { $0.hasSuffix("/link") ? EIO : nil }
         XCTAssertNoThrow(try Quarantine.apply(q, to: [dir.appendingPathComponent("top")], xattrs: xa))
-        xa.failOn = { $0.hasSuffix("g.command") }
+        xa.failOn = { $0.hasSuffix("g.command") ? EIO : nil }
         XCTAssertThrowsError(try Quarantine.apply(q, to: [dir.appendingPathComponent("top")], xattrs: xa))
     }
 

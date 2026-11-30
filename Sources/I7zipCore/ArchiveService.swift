@@ -52,7 +52,13 @@ public struct OpenedArchive: Sendable {
     public var baseName: String { ArchiveService.baseName(of: displayURL) }
 }
 
+/// Asked once per extraction when the archive is quarantined but the destination
+/// volume can't store the tag. Return true for "Extract Anyway", false to cancel.
+public typealias UntaggedVolumeResolver = @Sendable (_ destination: URL) async -> Bool
+
 public struct ExtractResult: Sendable {
+    /// True when the user chose to extract a quarantined archive without tags.
+    public var untagged = false
     public var extracted: [URL] = []
     public var skipped: [String] = []
     public var warnings: [String] = []
@@ -71,6 +77,14 @@ public struct ArchiveService: Sendable {
     public init(sevenZip: SevenZip, xattrs: any ExtendedAttributes = SystemExtendedAttributes()) {
         self.sevenZip = sevenZip; self.xattrs = xattrs
     }
+
+    /// One-line diagnostics (the app routes this to the system log). Never gets passwords.
+    public static var diagnostics: @Sendable (String) -> Void = { line in
+        FileHandle.standardError.write(Data((line + "\n").utf8))
+    }
+
+    public static let untaggedPrompt = "This location can't keep macOS's downloaded-file safety tag. Extract anyway?"
+    public static let untaggedRefused = "This location can't keep macOS's downloaded-file safety tag, so nothing was extracted. Choose a folder on your Mac's disk instead."
 
     static let stagingPrefix = ".i7zip-staging-"
     static let partialPrefix = ".i7zip-partial-"
@@ -134,6 +148,7 @@ public struct ArchiveService: Sendable {
     /// archive paths into `destination`, through a staging directory.
     public func extract(_ archive: OpenedArchive, password: String?, selection: [String]? = nil, destination: URL,
                         wrapMultipleInFolder: Bool = true, conflict: ConflictResolver,
+                        untaggedVolume: UntaggedVolumeResolver? = nil,
                         job: SevenZipJob? = nil, onProgress: ProgressHandler? = nil) async throws -> ExtractResult {
         let fm = FileManager.default
         var result = ExtractResult()
@@ -169,6 +184,21 @@ public struct ArchiveService: Sendable {
         let staging = destination.appendingPathComponent(Self.stagingPrefix + UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: staging, withIntermediateDirectories: false)
         defer { try? fm.removeItem(at: staging) }
+
+        // Quarantined archive: make sure this volume can keep the tag before
+        // anything is extracted. If it can't, ask once (Cancel = nothing written).
+        var quarantine = Quarantine.value(of: archive.displayURL, xattrs: xattrs)
+        func allowUntagged(_ code: Int32) async throws {
+            guard let ask = untaggedVolume else { throw SevenZipError.invalidRequest(Self.untaggedRefused) }
+            guard await ask(destination) else { throw SevenZipError.cancelled }
+            quarantine = nil
+            result.untagged = true
+            result.warnings.append("Extracted without macOS's downloaded-file safety tag (this location can't store it).")
+            Self.diagnostics("i7zip: extracting \(archive.displayName) to \(destination.path) without quarantine tags (setxattr errno \(code)); user chose Extract Anyway")
+        }
+        if let q = quarantine, case .unsupported(let code) = try Quarantine.probe(q, in: staging, xattrs: xattrs) {
+            try await allowUntagged(code)
+        }
 
         let args = ArgumentBuilder.extract(archive: archive.workingURL.path, output: staging.path, items: selected ?? [])
         let r = try await sevenZip.run(args, password: password, job: job, onProgress: progressAdapter(onProgress))
@@ -227,7 +257,14 @@ public struct ArchiveService: Sendable {
         // 5. Quarantine: everything extracted from a quarantined archive gets the
         //    same com.apple.quarantine value (Archive Utility behaviour), before it
         //    leaves staging, so Gatekeeper still checks apps and scripts inside.
-        try Quarantine.propagate(from: archive.displayURL, to: moves.map { $0.0 }, xattrs: xattrs)
+        if let q = quarantine {
+            do {
+                try Quarantine.apply(q, to: moves.map { $0.0 }, xattrs: xattrs)
+            } catch let e as XattrError where e.meansUnsupportedVolume && !result.untagged {
+                // The probe passed but the volume refused anyway: same question, still asked only once.
+                try await allowUntagged(e.code)
+            }
+        }
 
         // 6. Move into place, asking before replacing anything.
         var applyAll: ConflictChoice? = nil
@@ -262,11 +299,15 @@ public struct ArchiveService: Sendable {
     }
 
     /// Extract a single node to a fresh temp folder (drag-out). Returns the file URL.
-    public func extractForDrag(_ archive: OpenedArchive, password: String?, archivePath: String) async throws -> URL {
+    /// Lives in our own temp folder (the boot volume), so the untagged-volume
+    /// question normally can't come up; `untaggedVolume` is passed through anyway.
+    public func extractForDrag(_ archive: OpenedArchive, password: String?, archivePath: String,
+                               untaggedVolume: UntaggedVolumeResolver? = nil) async throws -> URL {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("i7zip-drag-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         do {
-            let r = try await extract(archive, password: password, selection: [archivePath], destination: tmp, conflict: { _ in ConflictDecision(.keepBoth) })
+            let r = try await extract(archive, password: password, selection: [archivePath], destination: tmp,
+                                      conflict: { _ in ConflictDecision(.keepBoth) }, untaggedVolume: untaggedVolume)
             guard let url = r.extracted.first else { throw SevenZipError.failed(code: 2, message: "Nothing was extracted.") }
             return url
         } catch {

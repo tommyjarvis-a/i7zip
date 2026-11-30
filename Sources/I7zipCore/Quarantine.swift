@@ -17,7 +17,11 @@ public protocol ExtendedAttributes: Sendable {
 public struct XattrError: Error, CustomStringConvertible, Equatable {
     public var path: String
     public var code: Int32
+    public init(path: String, code: Int32) { self.path = path; self.code = code }
     public var description: String { "couldn't set an extended attribute on \(path) (errno \(code))" }
+    /// The volume can't hold extended attributes at all (SMB/NAS shares, FAT,
+    /// exFAT …): ENOTSUP / EOPNOTSUPP, or EPERM, which some file systems return instead.
+    public var meansUnsupportedVolume: Bool { code == ENOTSUP || code == EOPNOTSUPP || code == EPERM }
 }
 
 #if os(Linux)
@@ -136,6 +140,30 @@ public enum Quarantine {
     public static func propagate(from archive: URL, to roots: [URL], xattrs: ExtendedAttributes) throws -> [String] {
         guard let v = value(of: archive, xattrs: xattrs) else { return [] }
         return try apply(v, to: roots, xattrs: xattrs)
+    }
+
+    /// Result of probing a folder before extracting into it.
+    public enum Probe: Equatable, Sendable {
+        case supported
+        /// setxattr failed with ENOTSUP/EOPNOTSUPP/EPERM: the volume can't keep the tag.
+        case unsupported(errno: Int32)
+    }
+
+    /// Try to tag a scratch file in `directory` (the staging folder, so it's the
+    /// destination volume). Any errno other than "unsupported" is thrown (fail closed).
+    public static func probe(_ value: Data, in directory: URL, xattrs: ExtendedAttributes) throws -> Probe {
+        let fm = FileManager.default
+        let file = directory.appendingPathComponent(".i7zip-xattr-probe-\(UUID().uuidString)")
+        guard fm.createFile(atPath: file.path, contents: nil) else {
+            throw XattrError(path: file.path, code: EIO)
+        }
+        defer { try? fm.removeItem(at: file) }
+        do {
+            try xattrs.set(attribute, value, at: file.path)
+            return .supported
+        } catch let e as XattrError where e.meansUnsupportedVolume {
+            return .unsupported(errno: e.code)
+        }
     }
 
     /// Items under `roots` (symlinks excluded) whose quarantine value isn't `value`. Used by tests.

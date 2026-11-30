@@ -27,6 +27,19 @@ enum Alerts {
         }
     }
 
+    /// The archive is quarantined but the destination can't store the tag (SMB,
+    /// FAT, exFAT …). Cancel is the default (Return/Escape); true = Extract Anyway.
+    static func confirmUntagged(destination: URL) async -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = ArchiveService.untaggedPrompt
+        alert.informativeText = "“\(destination.lastPathComponent)” is on a disk that can't store extended attributes, so apps and scripts from this downloaded archive wouldn't be checked by Gatekeeper when you open them."
+        let cancel = alert.addButton(withTitle: "Cancel")          // first = default (safe)
+        cancel.keyEquivalent = "\r"
+        alert.addButton(withTitle: "Extract Anyway")
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
     /// Replace / Keep Both / Skip, with "Apply to all". Returns nil to cancel.
     static func askConflict(_ info: ConflictInfo, creating: Bool = false) async -> ConflictDecision? {
         let alert = NSAlert()

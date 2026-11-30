@@ -12,11 +12,14 @@ Branch: `release/0.1.0` (main = initial commit only; no tags).
 - [x] Follow-up: License.txt check now SHA-256 + exact block compare (was a CRLF false positive);
       Mac build gates on XCTest "Executed N tests" (fails on 0 tests / failures), swift-testing disabled
 
-- [x] Gate 01de6c0 NO-GO fixes: H1 quarantine propagation (+ LSFileQuarantineEnabled, selftest),
+- [x] Gate 01de6c0 NO-GO fixes: H1 quarantine propagation (selftest),
       M1 .tar.xz/.txz/.tar.bz2/.tbz2/.tgz browse, L1 link chains, L2 xz keeps extension, L3 error text,
       L4 CRLF license compare, L5 About "0.1.0 (alpha)", L6 duplicates never overwrite (-aou + warning),
       L7 partial folder excluded from archive, failed drag leaves no temp folder, I7ZIP_7ZZ debug-only.
       Linux: XCTest 38/38, self-test 85/85.
+
+- [x] Gate 3d415d8 fixes: N1 LSFileQuarantineEnabled removed; N2 untagged-volume prompt
+      (probe before extracting, ask once, Cancel default, fail closed on other errno)
 
 ## Waiting on
 - [ ] Tester gate
