@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>i7zip</title>
+  <desc>Original macOS app icon: an ivory archival folio cinched by a champagne-gold bar clamp, on a deep teal squircle. Not the 7-Zip logo.</desc>
+  <defs>
+    <clipPath id="squircle">
+      <path d="M 512.000 0.000 L 652.869 0.120 L 695.863 0.480 L 726.809 1.081 L 751.810 1.922 L 773.117 3.006 L 791.844 4.333 L 808.635 5.904 L 823.900 7.721 L 837.919 9.787 L 850.890 12.104 L 862.962 14.674 L 874.248 17.500 L 884.835 20.587 L 894.795 23.937 L 904.183 27.556 L 913.048 31.449 L 921.429 35.621 L 929.357 40.079 L 936.862 44.830 L 943.966 49.883 L 950.691 55.246 L 957.054 60.929 L 963.071 66.946 L 968.754 73.309 L 974.117 80.034 L 979.170 87.138 L 983.921 94.643 L 988.379 102.571 L 992.551 110.952 L 996.444 119.817 L 1000.063 129.205 L 1003.413 139.165 L 1006.500 149.752 L 1009.326 161.038 L 1011.896 173.110 L 1014.213 186.081 L 1016.279 200.100 L 1018.096 215.365 L 1019.667 232.156 L 1020.994 250.883 L 1022.078 272.190 L 1022.919 297.191 L 1023.520 328.137 L 1023.880 371.131 L 1024.000 512.000 L 1023.880 652.869 L 1023.520 695.863 L 1022.919 726.809 L 1022.078 751.810 L 1020.994 773.117 L 1019.667 791.844 L 1018.096 808.635 L 1016.279 823.900 L 1014.213 837.919 L 1011.896 850.890 L 1009.326 862.962 L 1006.500 874.248 L 1003.413 884.835 L 1000.063 894.795 L 996.444 904.183 L 992.551 913.048 L 988.379 921.429 L 983.921 929.357 L 979.170 936.862 L 974.117 943.966 L 968.754 950.691 L 963.071 957.054 L 957.054 963.071 L 950.691 968.754 L 943.966 974.117 L 936.862 979.170 L 929.357 983.921 L 921.429 988.379 L 913.048 992.551 L 904.183 996.444 L 894.795 1000.063 L 884.835 1003.413 L 874.248 1006.500 L 862.962 1009.326 L 850.890 1011.896 L 837.919 1014.213 L 823.900 1016.279 L 808.635 1018.096 L 791.844 1019.667 L 773.117 1020.994 L 751.810 1022.078 L 726.809 1022.919 L 695.863 1023.520 L 652.869 1023.880 L 512.000 1024.000 L 371.131 1023.880 L 328.137 1023.520 L 297.191 1022.919 L 272.190 1022.078 L 250.883 1020.994 L 232.156 1019.667 L 215.365 1018.096 L 200.100 1016.279 L 186.081 1014.213 L 173.110 1011.896 L 161.038 1009.326 L 149.752 1006.500 L 139.165 1003.413 L 129.205 1000.063 L 119.817 996.444 L 110.952 992.551 L 102.571 988.379 L 94.643 983.921 L 87.138 979.170 L 80.034 974.117 L 73.309 968.754 L 66.946 963.071 L 60.929 957.054 L 55.246 950.691 L 49.883 943.966 L 44.830 936.862 L 40.079 929.357 L 35.621 921.429 L 31.449 913.048 L 27.556 904.183 L 23.937 894.795 L 20.587 884.835 L 17.500 874.248 L 14.674 862.962 L 12.104 850.890 L 9.787 837.919 L 7.721 823.900 L 5.904 808.635 L 4.333 791.844 L 3.006 773.117 L 1.922 751.810 L 1.081 726.809 L 0.480 695.863 L 0.120 652.869 L 0.000 512.000 L 0.120 371.131 L 0.480 328.137 L 1.081 297.191 L 1.922 272.190 L 3.006 250.883 L 4.333 232.156 L 5.904 215.365 L 7.721 200.100 L 9.787 186.081 L 12.104 173.110 L 14.674 161.038 L 17.500 149.752 L 20.587 139.165 L 23.937 129.205 L 27.556 119.817 L 31.449 110.952 L 35.621 102.571 L 40.079 94.643 L 44.830 87.138 L 49.883 80.034 L 55.246 73.309 L 60.929 66.946 L 66.946 60.929 L 73.309 55.246 L 80.034 49.883 L 87.138 44.830 L 94.643 40.079 L 102.571 35.621 L 110.952 31.449 L 119.817 27.556 L 129.205 23.937 L 139.165 20.587 L 149.752 17.500 L 161.038 14.674 L 173.110 12.104 L 186.081 9.787 L 200.100 7.721 L 215.365 5.904 L 232.156 4.333 L 250.883 3.006 L 272.190 1.922 L 297.191 1.081 L 328.137 0.480 L 371.131 0.120 Z"/>
+    </clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E7A86"/>
+      <stop offset="42%" stop-color="#1A4C5C"/>
+      <stop offset="100%" stop-color="#0B2430"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="32%" cy="18%" r="70%">
+      <stop offset="0%" stop-color="#7FD0D8" stop-opacity="0.45"/>
+      <stop offset="40%" stop-color="#2E7A86" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0B2430" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="18%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="70%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="folio-front" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="#FFF8EB"/>
+      <stop offset="16%" stop-color="#F4E6C8"/>
+      <stop offset="70%" stop-color="#E9D5B0"/>
+      <stop offset="100%" stop-color="#DCC49A"/>
+    </linearGradient>
+    <linearGradient id="folio-side" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#E8D4B0"/>
+      <stop offset="40%" stop-color="#C9A97A"/>
+      <stop offset="100%" stop-color="#A88858"/>
+    </linearGradient>
+    <linearGradient id="folio-top" x1="0" y1="1" x2="0.3" y2="0">
+      <stop offset="0%" stop-color="#E8D4B0"/>
+      <stop offset="100%" stop-color="#FFF9EE"/>
+    </linearGradient>
+    <linearGradient id="paper1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7AA4F5"/>
+      <stop offset="100%" stop-color="#3A6AD4"/>
+    </linearGradient>
+    <linearGradient id="paper2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFB084"/>
+      <stop offset="100%" stop-color="#E87A4A"/>
+    </linearGradient>
+    <linearGradient id="paper3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8ED9A6"/>
+      <stop offset="100%" stop-color="#3FA86A"/>
+    </linearGradient>
+    <linearGradient id="clamp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3E6C8"/>
+      <stop offset="20%" stop-color="#D4BE8E"/>
+      <stop offset="52%" stop-color="#B8975C"/>
+      <stop offset="80%" stop-color="#9A7844"/>
+      <stop offset="100%" stop-color="#C8A86C"/>
+    </linearGradient>
+    <linearGradient id="clamp-hi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="knob" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#F7EED8"/>
+      <stop offset="45%" stop-color="#C9A86A"/>
+      <stop offset="100%" stop-color="#7A5A30"/>
+    </radialGradient>
+    <linearGradient id="knob-ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E8D7A8"/>
+      <stop offset="50%" stop-color="#A68548"/>
+      <stop offset="100%" stop-color="#6A4E28"/>
+    </linearGradient>
+    <filter id="soft-shadow" x="-40%" y="-30%" width="180%" height="170%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="b"/>
+      <feOffset dy="16" result="o"/>
+      <feFlood flood-color="#061018" flood-opacity="0.48"/>
+      <feComposite in2="o" operator="in" result="s"/>
+      <feMerge>
+        <feMergeNode in="s"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="tab-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/>
+      <feOffset dy="3" result="o"/>
+      <feFlood flood-color="#061018" flood-opacity="0.28"/>
+      <feComposite in2="o" operator="in" result="s"/>
+      <feMerge>
+        <feMergeNode in="s"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="clamp-shadow" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="b"/>
+      <feOffset dy="6" result="o"/>
+      <feFlood flood-color="#3A2A10" flood-opacity="0.38"/>
+      <feComposite in2="o" operator="in" result="s"/>
+      <feMerge>
+        <feMergeNode in="s"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="knob-shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/>
+      <feOffset dy="4" result="o"/>
+      <feFlood flood-color="#3A2A10" flood-opacity="0.42"/>
+      <feComposite in2="o" operator="in" result="s"/>
+      <feMerge>
+        <feMergeNode in="s"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <rect width="1024" height="1024" fill="url(#glow)"/>
+    <path d="M 512.000 0.000 L 652.869 0.120 L 695.863 0.480 L 726.809 1.081 L 751.810 1.922 L 773.117 3.006 L 791.844 4.333 L 808.635 5.904 L 823.900 7.721 L 837.919 9.787 L 850.890 12.104 L 862.962 14.674 L 874.248 17.500 L 884.835 20.587 L 894.795 23.937 L 904.183 27.556 L 913.048 31.449 L 921.429 35.621 L 929.357 40.079 L 936.862 44.830 L 943.966 49.883 L 950.691 55.246 L 957.054 60.929 L 963.071 66.946 L 968.754 73.309 L 974.117 80.034 L 979.170 87.138 L 983.921 94.643 L 988.379 102.571 L 992.551 110.952 L 996.444 119.817 L 1000.063 129.205 L 1003.413 139.165 L 1006.500 149.752 L 1009.326 161.038 L 1011.896 173.110 L 1014.213 186.081 L 1016.279 200.100 L 1018.096 215.365 L 1019.667 232.156 L 1020.994 250.883 L 1022.078 272.190 L 1022.919 297.191 L 1023.520 328.137 L 1023.880 371.131 L 1024.000 512.000 L 1023.880 652.869 L 1023.520 695.863 L 1022.919 726.809 L 1022.078 751.810 L 1020.994 773.117 L 1019.667 791.844 L 1018.096 808.635 L 1016.279 823.900 L 1014.213 837.919 L 1011.896 850.890 L 1009.326 862.962 L 1006.500 874.248 L 1003.413 884.835 L 1000.063 894.795 L 996.444 904.183 L 992.551 913.048 L 988.379 921.429 L 983.921 929.357 L 979.170 936.862 L 974.117 943.966 L 968.754 950.691 L 963.071 957.054 L 957.054 963.071 L 950.691 968.754 L 943.966 974.117 L 936.862 979.170 L 929.357 983.921 L 921.429 988.379 L 913.048 992.551 L 904.183 996.444 L 894.795 1000.063 L 884.835 1003.413 L 874.248 1006.500 L 862.962 1009.326 L 850.890 1011.896 L 837.919 1014.213 L 823.900 1016.279 L 808.635 1018.096 L 791.844 1019.667 L 773.117 1020.994 L 751.810 1022.078 L 726.809 1022.919 L 695.863 1023.520 L 652.869 1023.880 L 512.000 1024.000 L 371.131 1023.880 L 328.137 1023.520 L 297.191 1022.919 L 272.190 1022.078 L 250.883 1020.994 L 232.156 1019.667 L 215.365 1018.096 L 200.100 1016.279 L 186.081 1014.213 L 173.110 1011.896 L 161.038 1009.326 L 149.752 1006.500 L 139.165 1003.413 L 129.205 1000.063 L 119.817 996.444 L 110.952 992.551 L 102.571 988.379 L 94.643 983.921 L 87.138 979.170 L 80.034 974.117 L 73.309 968.754 L 66.946 963.071 L 60.929 957.054 L 55.246 950.691 L 49.883 943.966 L 44.830 936.862 L 40.079 929.357 L 35.621 921.429 L 31.449 913.048 L 27.556 904.183 L 23.937 894.795 L 20.587 884.835 L 17.500 874.248 L 14.674 862.962 L 12.104 850.890 L 9.787 837.919 L 7.721 823.900 L 5.904 808.635 L 4.333 791.844 L 3.006 773.117 L 1.922 751.810 L 1.081 726.809 L 0.480 695.863 L 0.120 652.869 L 0.000 512.000 L 0.120 371.131 L 0.480 328.137 L 1.081 297.191 L 1.922 272.190 L 3.006 250.883 L 4.333 232.156 L 5.904 215.365 L 7.721 200.100 L 9.787 186.081 L 12.104 173.110 L 14.674 161.038 L 17.500 149.752 L 20.587 139.165 L 23.937 129.205 L 27.556 119.817 L 31.449 110.952 L 35.621 102.571 L 40.079 94.643 L 44.830 87.138 L 49.883 80.034 L 55.246 73.309 L 60.929 66.946 L 66.946 60.929 L 73.309 55.246 L 80.034 49.883 L 87.138 44.830 L 94.643 40.079 L 102.571 35.621 L 110.952 31.449 L 119.817 27.556 L 129.205 23.937 L 139.165 20.587 L 149.752 17.500 L 161.038 14.674 L 173.110 12.104 L 186.081 9.787 L 200.100 7.721 L 215.365 5.904 L 232.156 4.333 L 250.883 3.006 L 272.190 1.922 L 297.191 1.081 L 328.137 0.480 L 371.131 0.120 Z" fill="none" stroke="url(#rim)" stroke-width="22"/>
+  </g>
+
+  <!-- Colored file tabs peeking from the folio -->
+  <g filter="url(#tab-shadow)">
+    <g transform="translate(400 268) rotate(-16)">
+      <rect x="-70" y="-8" width="140" height="86" rx="8" fill="url(#paper1)"/>
+      <rect x="-70" y="-8" width="140" height="14" rx="4" fill="#FFF" opacity="0.18"/>
+    </g>
+    <g transform="translate(512 250) rotate(5)">
+      <rect x="-72" y="-8" width="144" height="92" rx="8" fill="url(#paper2)"/>
+      <rect x="-72" y="-8" width="144" height="14" rx="4" fill="#FFF" opacity="0.20"/>
+    </g>
+    <g transform="translate(628 272) rotate(18)">
+      <rect x="-64" y="-8" width="128" height="82" rx="8" fill="url(#paper3)"/>
+      <rect x="-64" y="-8" width="128" height="14" rx="4" fill="#FFF" opacity="0.18"/>
+    </g>
+  </g>
+
+  <g filter="url(#soft-shadow)">
+    <!-- left thickness -->
+    <path d="M 248 340 L 296 374 L 296 786 L 248 746 Z" fill="url(#folio-side)"/>
+    <!-- top face -->
+    <path d="M 248 340 L 740 298 L 788 330 L 296 374 Z" fill="url(#folio-top)"/>
+    <!-- front face (rounded via slight overlap; clipped by a rounded-ish path) -->
+    <path d="M 296 374
+             L 740 298
+             L 740 786
+             Q 740 800 726 800
+             L 310 800
+             Q 296 800 296 786
+             Z" fill="url(#folio-front)"/>
+    <!-- top front edge highlight -->
+    <path d="M 296 374 L 740 298" fill="none" stroke="#FFFBF3" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+    <!-- left front edge crease -->
+    <path d="M 296 374 L 296 786" fill="none" stroke="#B89560" stroke-width="2" opacity="0.35"/>
+    <!-- compression ridges -->
+    <g stroke="#C4A87A" stroke-width="2.2" opacity="0.32" fill="none" stroke-linecap="round">
+      <path d="M 330 508 L 710 452"/>
+      <path d="M 330 538 L 710 482"/>
+      <path d="M 330 568 L 710 512"/>
+    </g>
+  </g>
+
+  <!-- Clamp -->
+  <g filter="url(#clamp-shadow)">
+    <!-- rounded strap around the folio -->
+    <path d="M 220 548
+             C 214 548 210 554 210 560
+             L 218 620
+             C 218 628 226 634 234 634
+             L 790 562
+             C 798 561 804 554 804 546
+             L 796 486
+             C 796 478 788 472 780 473
+             Z" fill="url(#clamp)"/>
+    <!-- top bevel -->
+    <path d="M 230 556 L 786 492 L 790 512 L 234 576 Z" fill="url(#clamp-hi)"/>
+    <!-- bottom shade -->
+    <path d="M 232 610 L 792 546 L 798 558 L 230 624 Z" fill="#000" opacity="0.13"/>
+    <!-- rivets -->
+    <ellipse cx="270" cy="588" rx="10" ry="11" fill="#5A4018" opacity="0.45"/>
+    <ellipse cx="268" cy="585" rx="7" ry="8" fill="#E8D4A0"/>
+    <ellipse cx="268" cy="583" rx="3" ry="3.2" fill="#FFF" opacity="0.35"/>
+    <ellipse cx="748" cy="528" rx="10" ry="11" fill="#5A4018" opacity="0.45"/>
+    <ellipse cx="746" cy="525" rx="7" ry="8" fill="#E8D4A0"/>
+    <ellipse cx="746" cy="523" rx="3" ry="3.2" fill="#FFF" opacity="0.35"/>
+  </g>
+
+  <!-- Knob -->
+  <g filter="url(#knob-shadow)" transform="translate(512 568)">
+    <ellipse cx="2" cy="20" rx="64" ry="16" fill="#000" opacity="0.16"/>
+    <circle cx="0" cy="0" r="66" fill="url(#knob-ring)"/>
+    <circle cx="0" cy="0" r="57" fill="url(#knob)"/>
+    <circle cx="0" cy="0" r="27" fill="#6A4E28"/>
+    <circle cx="0" cy="2" r="23" fill="#C9A86A"/>
+    <circle cx="-5" cy="-5" r="18" fill="#F0E2BE" opacity="0.5"/>
+    <rect x="-22" y="-6.5" width="44" height="13" rx="3.5" fill="#3A2A14"/>
+    <rect x="-22" y="-6.5" width="44" height="5" rx="2.5" fill="#1A1208" opacity="0.45"/>
+    <ellipse cx="-16" cy="-18" rx="16" ry="10" fill="#fff" opacity="0.28"/>
+  </g>
+
+  <g clip-path="url(#squircle)" pointer-events="none">
+    <path d="M 512.000 12.000 L 649.567 12.117 L 691.554 12.469 L 721.774 13.055 L 746.190 13.877 L 766.997 14.935 L 785.285 16.231 L 801.682 17.765 L 816.590 19.540 L 830.280 21.558 L 842.948 23.820 L 854.737 26.330 L 865.758 29.090 L 876.097 32.104 L 885.823 35.376 L 894.992 38.910 L 903.649 42.712 L 911.833 46.786 L 919.575 51.140 L 926.904 55.780 L 933.842 60.714 L 940.409 65.951 L 946.623 71.501 L 952.499 77.377 L 958.049 83.591 L 963.286 90.158 L 968.220 97.096 L 972.860 104.425 L 977.214 112.167 L 981.288 120.351 L 985.090 129.008 L 988.624 138.177 L 991.896 147.903 L 994.910 158.242 L 997.670 169.263 L 1000.180 181.052 L 1002.442 193.720 L 1004.460 207.410 L 1006.235 222.318 L 1007.769 238.715 L 1009.065 257.003 L 1010.123 277.810 L 1010.945 302.226 L 1011.531 332.446 L 1011.883 374.433 L 1012.000 512.000 L 1011.883 649.567 L 1011.531 691.554 L 1010.945 721.774 L 1010.123 746.190 L 1009.065 766.997 L 1007.769 785.285 L 1006.235 801.682 L 1004.460 816.590 L 1002.442 830.280 L 1000.180 842.948 L 997.670 854.737 L 994.910 865.758 L 991.896 876.097 L 988.624 885.823 L 985.090 894.992 L 981.288 903.649 L 977.214 911.833 L 972.860 919.575 L 968.220 926.904 L 963.286 933.842 L 958.049 940.409 L 952.499 946.623 L 946.623 952.499 L 940.409 958.049 L 933.842 963.286 L 926.904 968.220 L 919.575 972.860 L 911.833 977.214 L 903.649 981.288 L 894.992 985.090 L 885.823 988.624 L 876.097 991.896 L 865.758 994.910 L 854.737 997.670 L 842.948 1000.180 L 830.280 1002.442 L 816.590 1004.460 L 801.682 1006.235 L 785.285 1007.769 L 766.997 1009.065 L 746.190 1010.123 L 721.774 1010.945 L 691.554 1011.531 L 649.567 1011.883 L 512.000 1012.000 L 374.433 1011.883 L 332.446 1011.531 L 302.226 1010.945 L 277.810 1010.123 L 257.003 1009.065 L 238.715 1007.769 L 222.318 1006.235 L 207.410 1004.460 L 193.720 1002.442 L 181.052 1000.180 L 169.263 997.670 L 158.242 994.910 L 147.903 991.896 L 138.177 988.624 L 129.008 985.090 L 120.351 981.288 L 112.167 977.214 L 104.425 972.860 L 97.096 968.220 L 90.158 963.286 L 83.591 958.049 L 77.377 952.499 L 71.501 946.623 L 65.951 940.409 L 60.714 933.842 L 55.780 926.904 L 51.140 919.575 L 46.786 911.833 L 42.712 903.649 L 38.910 894.992 L 35.376 885.823 L 32.104 876.097 L 29.090 865.758 L 26.330 854.737 L 23.820 842.948 L 21.558 830.280 L 19.540 816.590 L 17.765 801.682 L 16.231 785.285 L 14.935 766.997 L 13.877 746.190 L 13.055 721.774 L 12.469 691.554 L 12.117 649.567 L 12.000 512.000 L 12.117 374.433 L 12.469 332.446 L 13.055 302.226 L 13.877 277.810 L 14.935 257.003 L 16.231 238.715 L 17.765 222.318 L 19.540 207.410 L 21.558 193.720 L 23.820 181.052 L 26.330 169.263 L 29.090 158.242 L 32.104 147.903 L 35.376 138.177 L 38.910 129.008 L 42.712 120.351 L 46.786 112.167 L 51.140 104.425 L 55.780 97.096 L 60.714 90.158 L 65.951 83.591 L 71.501 77.377 L 77.377 71.501 L 83.591 65.951 L 90.158 60.714 L 97.096 55.780 L 104.425 51.140 L 112.167 46.786 L 120.351 42.712 L 129.008 38.910 L 138.177 35.376 L 147.903 32.104 L 158.242 29.090 L 169.263 26.330 L 181.052 23.820 L 193.720 21.558 L 207.410 19.540 L 222.318 17.765 L 238.715 16.231 L 257.003 14.935 L 277.810 13.877 L 302.226 13.055 L 332.446 12.469 L 374.433 12.117 Z" fill="none" stroke="#fff" stroke-width="3" opacity="0.16"/>
+  </g>
+</svg>

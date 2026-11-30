@@ -8,7 +8,7 @@ let sz = SevenZip(executable: URL(fileURLWithPath: path))
 let sem = DispatchSemaphore(value: 0)
 final class Box: @unchecked Sendable { var ok = false }
 let box = Box()
-Task {
+Task.detached {
     let report = await SelfTest.run(sevenZip: sz) { print($0); fflush(stdout) }
     box.ok = report.ok
     sem.signal()
