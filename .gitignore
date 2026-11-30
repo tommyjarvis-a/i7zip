@@ -1,0 +1,6 @@
+.build/
+builds/
+packaging/vendor-cache/
+*.xcodeproj/xcuserdata/
+.DS_Store
+/.swiftpm/
