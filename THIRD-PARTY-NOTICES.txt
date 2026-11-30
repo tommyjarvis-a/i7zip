@@ -39,7 +39,7 @@ extracts RAR archives and never creates them.
 
 The license file distributed with 7zz follows verbatim.
 
----------------------------------------------------------------------------
+===== BEGIN 7-Zip License.txt (verbatim, LF line endings) =====
   7-Zip for Linux and macOS
   ~~~~~~~~~~~~~~~~~~~~~~~~~
   License for use and distribution
@@ -184,8 +184,7 @@ The license for original unRAR code has the following restriction:
   not be used to develop a RAR (WinRAR) compatible archiver.
 
 --
-
----------------------------------------------------------------------------
+===== END 7-Zip License.txt =====
 
 
 2. GNU Lesser General Public License, version 2.1 (full text)

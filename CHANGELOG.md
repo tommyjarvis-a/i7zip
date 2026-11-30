@@ -20,3 +20,6 @@ First alpha of i7zip, an unofficial macOS interface for 7-Zip.
 - Bundles the official 7-Zip 26.06 `7zz` (downloaded and SHA-256-verified at
   build time).
 - `--selftest` and `--selftest-ui` for build smoke tests.
+- Packaging: the 7-Zip License.txt check is deterministic (SHA-256 in
+  `packaging/7zz.lock` plus an exact compare with THIRD-PARTY-NOTICES.txt), and
+  the Mac build fails if the XCTest suite runs 0 tests or any test fails.

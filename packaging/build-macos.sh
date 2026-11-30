@@ -7,7 +7,8 @@
 #                 wrong password, traversal fixtures, cancel) and `i7zip --selftest-ui` (opens the real
 #                 windows and sheets for a few seconds; set I7ZIP_SKIP_UI_SELFTEST=1 to skip).
 #   --out DIR     where the zip goes (default: <repo>/builds; env OUT works too). Spaces are fine.
-#   --skip-tests  don't run `swift test` (it is skipped automatically when XCTest isn't installed).
+#   --skip-tests  don't run the XCTest suite (it is skipped, loudly, only when XCTest isn't installed;
+#                 otherwise the build fails if XCTest runs 0 tests or any test fails).
 #
 # Environment:
 #   I7ZIP_SIGN_IDENTITY  codesign identity (default "-" = ad-hoc). A stable identity (e.g. a free
@@ -25,7 +26,7 @@ while [ $# -gt 0 ]; do
     --skip-tests) SKIP_TESTS=1 ;;
     --out) shift; OUT="${1:?--out needs a directory}" ;;
     --out=*) OUT="${1#--out=}" ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -55,7 +56,8 @@ SZ_VERSION="$(lock SEVENZIP_VERSION)"
 SZ_ARCHIVE="$(lock SEVENZIP_MAC_ARCHIVE)"
 SZ_URL="$(lock SEVENZIP_MAC_URL)"
 SZ_SHA="$(lock SEVENZIP_MAC_SHA256)"
-[ -n "$SZ_VERSION" ] && [ -n "$SZ_URL" ] && [ -n "$SZ_SHA" ] || die "packaging/7zz.lock is incomplete"
+SZ_LICENSE_SHA="$(lock SEVENZIP_LICENSE_SHA256)"
+[ -n "$SZ_VERSION" ] && [ -n "$SZ_URL" ] && [ -n "$SZ_SHA" ] && [ -n "$SZ_LICENSE_SHA" ] || die "packaging/7zz.lock is incomplete"
 
 say "i7zip $VERSION ($ARCH), 7zz $SZ_VERSION, output: $OUT"
 
@@ -108,18 +110,38 @@ BIN_DIR="$(swift build -c release --show-bin-path ${SWIFT_ARCH_FLAGS[@]+"${SWIFT
 [ -x "$BIN_DIR/i7zip" ] || die "build produced no i7zip binary in $BIN_DIR"
 
 if [ "$SKIP_TESTS" = 0 ]; then
-  say "swift test (I7zipCore, with the bundled 7zz)"
-  set +e
-  TEST_LOG="$WORK/swift-test.log"
-  I7ZIP_7ZZ="$SZ_DIR/7zz" swift test 2>&1 | tee "$TEST_LOG"
-  TEST_RC=${PIPESTATUS[0]}
-  set -e
-  if [ "$TEST_RC" != 0 ]; then
-    if grep -qE "no such module 'XCTest'|XCTest.framework|unable to find utility \"xctest\"|cannot load underlying module for 'XCTest'" "$TEST_LOG"; then
-      warn "XCTest isn't available with these Command Line Tools; skipped swift test (the app --selftest below covers the same paths)."
-    else
-      die "swift test failed (log: $TEST_LOG)"
-    fi
+  say "XCTest suite (I7zipCoreTests, with the bundled 7zz)"
+  # XCTest ships with Xcode and with recent Command Line Tools. Look for it explicitly.
+  DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
+  XCTEST_BIN="$(xcrun --find xctest 2>/dev/null || true)"
+  XCTEST_FW=""
+  for fw in "$DEV_DIR/Platforms/MacOSX.platform/Developer/Library/Frameworks/XCTest.framework" \
+            "$DEV_DIR/Library/Frameworks/XCTest.framework"; do
+    [ -d "$fw" ] && { XCTEST_FW="$fw"; break; }
+  done
+  if [ -z "$XCTEST_BIN" ] && [ -z "$XCTEST_FW" ]; then
+    printf '\n*** SKIPPED: XCTest is not available (developer dir: %s; no xctest via xcrun, no XCTest.framework).\n' "${DEV_DIR:-none}"
+    printf '*** Install Xcode (or newer Command Line Tools) to run the unit tests; the app --selftest still runs.\n'
+  else
+    echo "XCTest: ${XCTEST_BIN:-$XCTEST_FW} (developer dir $DEV_DIR)"
+    TEST_FLAGS=()
+    # Only XCTest is used; turn swift-testing off where supported so its "0 tests" line can't confuse anyone.
+    TEST_HELP="$(swift test --help 2>/dev/null || true)"
+    case "$TEST_HELP" in *--disable-swift-testing*) TEST_FLAGS+=(--disable-swift-testing) ;; esac
+    TEST_LOG="$WORK/swift-test.log"
+    set +e
+    I7ZIP_7ZZ="$SZ_DIR/7zz" swift test ${TEST_FLAGS[@]+"${TEST_FLAGS[@]}"} 2>&1 | tee "$TEST_LOG"
+    TEST_RC=${PIPESTATUS[0]}
+    set -e
+    # XCTest prints "Test Suite 'All tests' passed/failed …" then "Executed N tests, with M failures …".
+    SUMMARY="$(grep -A1 "^Test Suite 'All tests'" "$TEST_LOG" | grep -E 'Executed [0-9]+ tests?, with [0-9]+ failures?' | tail -1 || true)"
+    [ -n "$SUMMARY" ] || die "no XCTest summary line in the swift test output (exit $TEST_RC, log: $TEST_LOG)"
+    N_TESTS="$(echo "$SUMMARY" | sed -E 's/.*Executed ([0-9]+) tests?.*/\1/')"
+    N_FAIL="$(echo "$SUMMARY" | sed -E 's/.*with ([0-9]+) failures?.*/\1/')"
+    echo "XCTest summary: $N_TESTS tests, $N_FAIL failures (swift test exit $TEST_RC)"
+    [ "$N_TESTS" -gt 0 ] || die "XCTest ran 0 tests (log: $TEST_LOG)"
+    [ "$N_FAIL" = 0 ] && [ "$TEST_RC" = 0 ] || die "XCTest failed: $N_FAIL failures, exit $TEST_RC (log: $TEST_LOG)"
+    grep -q '^SELFTEST OK' "$TEST_LOG" || die "the integration test didn't run the self-test (log: $TEST_LOG)"
   fi
 fi
 
@@ -140,9 +162,12 @@ cp "$ROOT/THIRD-PARTY-NOTICES.txt" "$ROOT/LICENSE" "$APP/Contents/Resources/"
 mkdir -p "$APP/Contents/Resources/7-Zip"
 cp "$SZ_DIR/License.txt" "$SZ_DIR/readme.txt" "$SZ_DIR/History.txt" "$APP/Contents/Resources/7-Zip/"
 cp -R "$ROOT/packaging/QuickActions" "$APP/Contents/Resources/QuickActions"
-if ! grep -qF "$(grep -m1 'Copyright (C)' "$SZ_DIR/License.txt")" "$ROOT/THIRD-PARTY-NOTICES.txt"; then
-  warn "7-Zip's License.txt changed; refresh THIRD-PARTY-NOTICES.txt"
-fi
+# 7-Zip's License.txt must be the one the lock and THIRD-PARTY-NOTICES.txt were made from.
+LIC_SHA="$(shasum -a 256 "$SZ_DIR/License.txt" | awk '{print $1}')"
+[ "$LIC_SHA" = "$SZ_LICENSE_SHA" ] || die "7-Zip License.txt SHA-256 is $LIC_SHA, lock says $SZ_LICENSE_SHA. Run packaging/refresh-notices.sh on it and update SEVENZIP_LICENSE_SHA256."
+"$ROOT/packaging/refresh-notices.sh" --check "$SZ_DIR/License.txt" \
+  || die "THIRD-PARTY-NOTICES.txt doesn't embed this License.txt; run packaging/refresh-notices.sh \"$SZ_DIR/License.txt\""
+echo "7-Zip License.txt matches the lock and THIRD-PARTY-NOTICES.txt"
 
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 for w in "$APP/Contents/Resources/QuickActions/"*.workflow; do
@@ -155,8 +180,15 @@ IDENTITY="${I7ZIP_SIGN_IDENTITY:--}"
 say "codesign (identity: $IDENTITY)"
 SIGN_FLAGS=(--force --sign "$IDENTITY" --timestamp=none)
 [ "$IDENTITY" = "-" ] || SIGN_FLAGS+=(--options runtime)
-codesign "${SIGN_FLAGS[@]}" --identifier org.7-zip.7zz "$APP/Contents/MacOS/7zz"
-codesign "${SIGN_FLAGS[@]}" "$APP"
+# (7zz arrives linker-signed, so codesign reports "replacing existing signature"; that's expected.)
+sign() {
+  local out rc=0
+  out="$(codesign "${SIGN_FLAGS[@]}" "$@" 2>&1)" || rc=$?
+  [ -z "$out" ] || printf '%s\n' "$out" | grep -v 'replacing existing signature' || true
+  [ "$rc" = 0 ] || die "codesign failed ($rc): $*"
+}
+sign --identifier org.7-zip.7zz "$APP/Contents/MacOS/7zz"
+sign "$APP"
 codesign --verify --deep --strict "$APP"
 echo "signature OK"
 

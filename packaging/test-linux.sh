@@ -1,6 +1,6 @@
 #!/bin/bash
 # Linux check of the platform-independent core: downloads the locked Linux
-# 7zz, verifies its SHA-256, then runs `swift test` and the shared self-test.
+# 7zz, verifies its SHA-256 and the License.txt in THIRD-PARTY-NOTICES.txt, then runs `swift test` and the shared self-test.
 #   ./packaging/test-linux.sh            (needs a Swift 5.9+ toolchain on PATH)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,6 +10,9 @@ ARCHIVE="$(lock SEVENZIP_LINUX_X64_ARCHIVE)"; URL="$(lock SEVENZIP_LINUX_X64_URL
 [ -f "$CACHE/$ARCHIVE" ] || curl -fL --retry 3 -o "$CACHE/$ARCHIVE" "$URL"
 echo "$SHA  $CACHE/$ARCHIVE" | sha256sum -c -
 DIR="$CACHE/linux-x64-$(lock SEVENZIP_VERSION)"; mkdir -p "$DIR"; tar -xJf "$CACHE/$ARCHIVE" -C "$DIR"
+# The notices must embed exactly the License.txt shipped with the locked 7zz.
+echo "$(lock SEVENZIP_LICENSE_SHA256)  $DIR/License.txt" | sha256sum -c -
+"$ROOT/packaging/refresh-notices.sh" --check "$DIR/License.txt" || { echo "THIRD-PARTY-NOTICES.txt is out of date: run packaging/refresh-notices.sh $DIR/License.txt" >&2; exit 1; }
 cd "$ROOT"
 I7ZIP_7ZZ="$DIR/7zz" swift test
 swift build --product i7zip-selftest

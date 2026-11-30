@@ -73,8 +73,10 @@ Install: unzip, move `i7zip.app` to `/Applications`, open it once.
 
 `./packaging/update-7zz-lock.sh` looks up the latest stable 7-Zip on
 7-zip.org, downloads the macOS and Linux builds and rewrites
-`packaging/7zz.lock` with their SHA-256. Review the diff, refresh
-`THIRD-PARTY-NOTICES.txt` if 7-Zip's `License.txt` changed, and commit.
+`packaging/7zz.lock` with their SHA-256 and the SHA-256 of 7-Zip's
+`License.txt`, and refreshes the License.txt block in `THIRD-PARTY-NOTICES.txt`
+(`packaging/refresh-notices.sh`). Review the diff and commit. The Mac build and
+`packaging/test-linux.sh` fail if the shipped License.txt doesn't match.
 
 Current lock: 7-Zip **26.06** (2026-11-06),
 `7z2606-mac.tar.xz` SHA-256
