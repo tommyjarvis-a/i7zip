@@ -212,6 +212,20 @@ public enum SelfTest {
             tgzOpened.close()
             log.check(".tar.gz: temp removed on close", !fm.fileExists(atPath: tgzOpened.tempDirectory!.path))
 
+            // 10a. Add to an existing archive (plain and header-encrypted)
+            let extra = root.appendingPathComponent("added file.txt")
+            try Data("added\n".utf8).write(to: extra)
+            let addTarget = try await svc.create(items: [src], options: CreateOptions(name: "add-target", format: .sevenZ), destinationDirectory: out, conflict: keepBoth)[0]
+            try await svc.add(items: [extra], to: try await svc.open(addTarget), password: nil)
+            let afterAdd = try await svc.open(addTarget)
+            log.check("add: item appears at the root", afterAdd.listing.entries.contains { $0.path == "added file.txt" } && afterAdd.listing.entries.contains { $0.path == "src/hello.txt" })
+            let encAdd = try await svc.create(items: [src], options: CreateOptions(name: "add-secret", format: .sevenZ, password: pw, encryptFileNames: true), destinationDirectory: out, conflict: keepBoth)[0]
+            try await svc.add(items: [extra], to: try await svc.open(encAdd, password: pw), password: pw)
+            await expectError("add (encrypted): names still encrypted", .passwordRequired, log) { _ = try await svc.open(encAdd) }
+            let encAfter = try await svc.open(encAdd, password: pw)
+            let encAddTest = try await svc.test(encAfter, password: pw)
+            log.check("add (encrypted): item added, archive tests OK", encAfter.listing.entries.contains { $0.path == "added file.txt" } && encAddTest.passed, encAddTest.message)
+
             // 10. Drag-out extraction
             let dragged = try await svc.extractForDrag(plain, password: nil, archivePath: "src/hello.txt")
             log.check("drag-out: extracts one file to temp", (try? Data(contentsOf: dragged)) == hello)

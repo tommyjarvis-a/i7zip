@@ -110,18 +110,8 @@ struct DetailView: View {
             loadURLs(providers) { urls in model.handleDropped(urls) }
             return true
         }
-        .toolbar(removing: .title)
+        .modifier(WindowTitleStyle())
         .toolbar {
-            ToolbarItem(placement: .navigation) {
-                HStack(spacing: 8) {
-                    if model.hasArchive { Image(nsImage: FileIcons.archiveGlyph).resizable().frame(width: 20, height: 20) }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(model.windowTitle).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Text(model.windowSubtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Divider().frame(height: 22).padding(.leading, 12)
-                }
-            }
             ToolbarItemGroup(placement: .navigation) {
                 ToolbarActionButton(title: "Extract", systemImage: "tray.and.arrow.up") { model.extractWithPanel() }
                     .disabled(!model.hasArchive)
@@ -133,6 +123,35 @@ struct DetailView: View {
             }
         }
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search")
+    }
+}
+
+/// Title + subtitle at the leading edge of the toolbar, as in the mock. On
+/// macOS 15+ the system title is replaced by a custom block (icon, name,
+/// "7-Zip · AES-256"); macOS 14 keeps the system title with a subtitle.
+struct WindowTitleStyle: ViewModifier {
+    @EnvironmentObject var model: AppModel
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content
+                .toolbar(removing: .title)
+                .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        HStack(spacing: 8) {
+                            if model.hasArchive { Image(nsImage: FileIcons.archiveGlyph).resizable().frame(width: 20, height: 20) }
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(model.windowTitle).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                Text(model.windowSubtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            .frame(minWidth: 120, alignment: .leading)
+                        }
+                        .padding(.trailing, 12)
+                    }
+                }
+        } else {
+            content.navigationSubtitle(model.windowSubtitle)
+        }
     }
 }
 

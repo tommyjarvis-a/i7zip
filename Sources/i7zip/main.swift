@@ -34,4 +34,6 @@ if arguments.contains("--selftest") {
     exit(outcome.ok ? 0 : 1)
 }
 
-I7zipApp.main()
+MainActor.assumeIsolated {
+    I7zipApp.main()
+}
