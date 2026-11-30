@@ -12,9 +12,15 @@ Branch: `release/0.1.0` (main = initial commit only; no tags).
 - [x] Follow-up: License.txt check now SHA-256 + exact block compare (was a CRLF false positive);
       Mac build gates on XCTest "Executed N tests" (fails on 0 tests / failures), swift-testing disabled
 
+- [x] Gate 01de6c0 NO-GO fixes: H1 quarantine propagation (+ LSFileQuarantineEnabled, selftest),
+      M1 .tar.xz/.txz/.tar.bz2/.tbz2/.tgz browse, L1 link chains, L2 xz keeps extension, L3 error text,
+      L4 CRLF license compare, L5 About "0.1.0 (alpha)", L6 duplicates never overwrite (-aou + warning),
+      L7 partial folder excluded from archive, failed drag leaves no temp folder, I7ZIP_7ZZ debug-only.
+      Linux: XCTest 38/38, self-test 85/85.
+
 ## Waiting on
 - [ ] Tester gate
-- [ ] Mac rebuild of the follow-up commit (build script changes only; app code unchanged)
+- [ ] Mac rebuild + tester re-gate of the gate-fix commit (app code changed; macOS UI compiled only on the Mac)
 
 ## Box notes
 - Swift: /workspace/toolchains/swift-6.4.3-RELEASE-debian13/usr/bin

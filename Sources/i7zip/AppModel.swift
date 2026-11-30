@@ -56,7 +56,19 @@ struct CreateDraft: Equatable {
     var encryptNames = true
     var volumeChoice: VolumeChoice = .none
     var customMB = "1000"
+    var itemIsDirectory = false
     var destination: URL
+
+    init(items: [URL], name: String, itemIsDirectory: Bool = false, destination: URL) {
+        self.items = items; self.name = name; self.itemIsDirectory = itemIsDirectory; self.destination = destination
+    }
+
+    /// Switching to/from gz or xz swaps the default name (keeps "report.pdf" for xz) unless the user typed one.
+    mutating func formatChanged(from old: CreateFormat, to new: CreateFormat) {
+        if name == CreateOptions.defaultName(forItems: items, isDirectory: itemIsDirectory, format: old) {
+            name = CreateOptions.defaultName(forItems: items, isDirectory: itemIsDirectory, format: new)
+        }
+    }
 
     var level: CompressionLevel { CompressionLevel.fromIndex(Int(levelIndex.rounded())) }
     var volumes: VolumeSize {
@@ -452,15 +464,10 @@ final class AppModel: ObservableObject {
 
     func beginCreate(items: [URL], destination: URL? = nil) {
         guard ensureReady(), let first = items.first else { return }
-        var name = "Archive"
-        if items.count == 1 {
-            var dir: ObjCBool = false
-            _ = FileManager.default.fileExists(atPath: first.path, isDirectory: &dir)
-            name = dir.boolValue ? first.lastPathComponent : first.deletingPathExtension().lastPathComponent
-            if name.hasPrefix(".") { name = String(name.drop(while: { $0 == "." })) }
-            if name.isEmpty { name = "Archive" }
-        }
-        createDraft = CreateDraft(items: items, name: name, destination: destination ?? first.deletingLastPathComponent())
+        var dir: ObjCBool = false
+        _ = FileManager.default.fileExists(atPath: first.path, isDirectory: &dir)
+        let name = CreateOptions.defaultName(forItems: items, isDirectory: dir.boolValue, format: .sevenZ)
+        createDraft = CreateDraft(items: items, name: name, itemIsDirectory: dir.boolValue, destination: destination ?? first.deletingLastPathComponent())
         activeSheet = .create
     }
 

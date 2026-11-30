@@ -93,6 +93,7 @@ public enum SelfTest {
                 let r = try await svc.extract(opened, password: nil, destination: dest, conflict: keepBoth)
                 let got = r.extracted.first.flatMap { try? Data(contentsOf: $0) }
                 log.check("\(fmt.rawValue): create/list/extract single file", got == big, "\(r.extracted)")
+                log.check("\(fmt.rawValue): lists the one stream by name", opened.listing.entries.map { $0.path } == ["data.bin"], "\(opened.listing.entries.map { $0.path })")
                 do {
                     _ = try await svc.create(items: [src], options: CreateOptions(name: "bad", format: fmt), destinationDirectory: out, conflict: keepBoth)
                     log.fail("\(fmt.rawValue): folder refused", "created anyway")
@@ -212,6 +213,47 @@ public enum SelfTest {
             tgzOpened.close()
             log.check(".tar.gz: temp removed on close", !fm.fileExists(atPath: tgzOpened.tempDirectory!.path))
 
+            // 9b. Every compressed-tar spelling browses the inner tar (xz/bzip2 store no name)
+            for (name, type) in [("ct.tar.xz", "xz"), ("ct.txz", "xz"), ("ct.tar.bz2", "bzip2"), ("ct.tbz2", "bzip2"), ("ct.tgz", "gzip")] {
+                let arc = out.appendingPathComponent(name)
+                let mk = try await sevenZip.run(["a", "-t" + type, "-spd", "-bso0", "-bsp0", "--", arc.path, tarFile.path], password: nil)
+                guard mk.exitCode == 0 else { log.fail("\(name): fixture", "7zz exit \(mk.exitCode)"); continue }
+                let o = try await svc.open(arc)
+                log.check("\(name): browses the inner tar", o.listing.info.type.lowercased() == "tar" && o.tempDirectory != nil && o.listing.entries.count >= 4,
+                          "type \(o.listing.info.type), \(o.listing.entries.count) entries")
+                let d = root.appendingPathComponent("x-\(name)", isDirectory: true)
+                try fm.createDirectory(at: d, withIntermediateDirectories: true)
+                _ = try await svc.extract(o, password: nil, destination: d, conflict: keepBoth)
+                verifyExtracted(d, name)
+                o.close()
+            }
+
+            // 9c. Quarantine is carried from a downloaded archive to everything taken out of it
+            try await quarantineChecks(svc: svc, root: root, out: out, plainTgz: tgz, log: log)
+
+            // 9d. Duplicate names never overwrite each other
+            let dupTar = out.appendingPathComponent("dups.tar")
+            var dupWriter = TarWriter()
+            dupWriter.add("d/x", .file(Data("one\n".utf8)))
+            dupWriter.add("d/x", .file(Data("two\n".utf8)))
+            try dupWriter.finish().write(to: dupTar)
+            let dupOpened = try await svc.open(dupTar)
+            let dupDest = root.appendingPathComponent("x-dups", isDirectory: true)
+            try fm.createDirectory(at: dupDest, withIntermediateDirectories: true)
+            let dupR = try await svc.extract(dupOpened, password: nil, destination: dupDest, conflict: keepBoth)
+            let dupFiles = ((try? fm.contentsOfDirectory(atPath: dupDest.appendingPathComponent("d").path)) ?? []).sorted()
+            let dupContents = Set(dupFiles.compactMap { try? String(contentsOf: dupDest.appendingPathComponent("d/\($0)"), encoding: .utf8) })
+            log.check("duplicates: both copies kept, with a warning", dupFiles.count == 2 && dupContents == ["one\n", "two\n"] && !dupR.warnings.isEmpty,
+                      "files \(dupFiles), warnings \(dupR.warnings)")
+
+            // 9e. Compressing a folder into itself leaves our temp folder out of the archive
+            let selfDir = root.appendingPathComponent("selfpack", isDirectory: true)
+            try fm.createDirectory(at: selfDir, withIntermediateDirectories: true)
+            try hello.write(to: selfDir.appendingPathComponent("f.txt"))
+            let selfArc = try await svc.create(items: [selfDir], options: CreateOptions(name: "selfpack", format: .sevenZ), destinationDirectory: selfDir, conflict: keepBoth)[0]
+            let selfPaths = try await svc.open(selfArc).listing.entries.map { $0.path }
+            log.check("create into the source folder: no temp folder inside", !selfPaths.contains { $0.contains(".i7zip") } && selfPaths.contains("selfpack/f.txt"), "\(selfPaths)")
+
             // 10a. Add to an existing archive (plain and header-encrypted)
             let extra = root.appendingPathComponent("added file.txt")
             try Data("added\n".utf8).write(to: extra)
@@ -230,6 +272,10 @@ public enum SelfTest {
             let dragged = try await svc.extractForDrag(plain, password: nil, archivePath: "src/hello.txt")
             log.check("drag-out: extracts one file to temp", (try? Data(contentsOf: dragged)) == hello)
             try? fm.removeItem(at: dragged.deletingLastPathComponent())
+            let tmpBefore = Set(((try? fm.contentsOfDirectory(atPath: fm.temporaryDirectory.path)) ?? []).filter { $0.hasPrefix("i7zip-drag-") })
+            do { _ = try await svc.extractForDrag(plain, password: nil, archivePath: "src/no such file") } catch {}
+            let tmpAfter = Set(((try? fm.contentsOfDirectory(atPath: fm.temporaryDirectory.path)) ?? []).filter { $0.hasPrefix("i7zip-drag-") })
+            log.check("drag-out: a failed drag leaves no temp folder", tmpAfter.subtracting(tmpBefore).isEmpty, "\(tmpAfter.subtracting(tmpBefore))")
 
             // 11. Pause / resume, then cancel with cleanup
             let bigDir = root.appendingPathComponent("bigsrc", isDirectory: true)
@@ -261,6 +307,65 @@ public enum SelfTest {
         }
         sink("SELFTEST \(log.report.ok ? "OK" : "FAILED"): \(log.report.passed.count) passed, \(log.report.failed.count) failed")
         return log.report
+    }
+
+    /// H1: extract-all, selected folder, drag-out/open-temp (extractForDrag) and the
+    /// inner tar of a .tar.gz all carry the archive's com.apple.quarantine value.
+    static func quarantineChecks(svc: ArchiveService, root: URL, out: URL, plainTgz: URL, log: Log) async throws {
+        let fm = FileManager.default
+        let xa = svc.xattrs
+        let value = Data("0083;6566c0de;Safari;5E1C3A8B-2F4D-4C6E-9A7B-1D2E3F405162".utf8)
+        let q7z = out.appendingPathComponent("quarantined.7z")
+        try fm.copyItem(at: out.appendingPathComponent("plain-7z.7z"), to: q7z)
+        let qtgz = out.appendingPathComponent("quarantined.tar.gz")
+        try fm.copyItem(at: plainTgz, to: qtgz)
+        do {
+            try xa.set(Quarantine.attribute, value, at: q7z.path)
+            try xa.set(Quarantine.attribute, value, at: qtgz.path)
+        } catch {
+            #if os(macOS)
+            log.fail("quarantine: fixture", "couldn't set com.apple.quarantine: \(error)")
+            #else
+            log.pass("quarantine: skipped (this filesystem has no user xattrs)")
+            #endif
+            return
+        }
+        func check(_ name: String, _ roots: [URL]) {
+            let all = roots.flatMap { Quarantine.items(under: $0) }
+            let missing = Quarantine.missing(value, under: roots, xattrs: xa)
+            log.check("quarantine: \(name) (\(all.count) items)", !all.isEmpty && missing.isEmpty, "missing on: \(missing.prefix(5))")
+        }
+        let opened = try await svc.open(q7z)
+        let keepBoth: ConflictResolver = { _ in ConflictDecision(.keepBoth) }
+
+        let d1 = root.appendingPathComponent("q-all", isDirectory: true)
+        try fm.createDirectory(at: d1, withIntermediateDirectories: true)
+        check("extract all", try await svc.extract(opened, password: nil, destination: d1, conflict: keepBoth).extracted)
+
+        let d2 = root.appendingPathComponent("q-sel", isDirectory: true)
+        try fm.createDirectory(at: d2, withIntermediateDirectories: true)
+        check("extract selected folder", try await svc.extract(opened, password: nil, selection: ["src/sub dir", "src/hello.txt"], destination: d2, conflict: keepBoth).extracted)
+
+        let file = try await svc.extractForDrag(opened, password: nil, archivePath: "src/hello.txt")
+        check("drag-out / open-in-app temp file", [file])
+        try? fm.removeItem(at: file.deletingLastPathComponent())
+        let folder = try await svc.extractForDrag(opened, password: nil, archivePath: "src/sub dir")
+        check("drag-out folder", [folder])
+        try? fm.removeItem(at: folder.deletingLastPathComponent())
+
+        let tgzOpened = try await svc.open(qtgz)
+        check("compressed tar: unpacked inner tar", [tgzOpened.workingURL])
+        let d3 = root.appendingPathComponent("q-tgz", isDirectory: true)
+        try fm.createDirectory(at: d3, withIntermediateDirectories: true)
+        check("compressed tar: extracted items", try await svc.extract(tgzOpened, password: nil, destination: d3, conflict: keepBoth).extracted)
+        tgzOpened.close()
+
+        // Unquarantined archives add nothing.
+        let d4 = root.appendingPathComponent("q-none", isDirectory: true)
+        try fm.createDirectory(at: d4, withIntermediateDirectories: true)
+        let plainOut = try await svc.extract(try await svc.open(out.appendingPathComponent("plain-7z.7z")), password: nil, destination: d4, conflict: keepBoth).extracted
+        let tagged = plainOut.flatMap { Quarantine.items(under: $0) }.filter { xa.value(Quarantine.attribute, at: $0) != nil }
+        log.check("quarantine: none added for an unquarantined archive", tagged.isEmpty, "\(tagged.prefix(3))")
     }
 
     static func expectError(_ name: String, _ expected: SevenZipError, _ log: Log, _ body: () async throws -> Void) async {

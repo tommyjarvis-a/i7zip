@@ -134,7 +134,8 @@ struct CreateArchiveSheet: View {
         }
         .padding(20)
         .frame(width: 520)
-        .onChange(of: d.format) { _, newFormat in
+        .onChange(of: d.format) { oldFormat, newFormat in
+            draft.wrappedValue.formatChanged(from: oldFormat, to: newFormat)
             // Encrypt file names defaults on for 7z with a password; other formats can't.
             if newFormat.supportsEncryptedNames { draft.wrappedValue.encryptNames = true }
             if !newFormat.supportsPassword { draft.wrappedValue.password = ""; draft.wrappedValue.verify = "" }

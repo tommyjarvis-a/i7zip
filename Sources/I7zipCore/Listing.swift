@@ -87,6 +87,11 @@ public enum SltParser {
         var errors: [String] = []
 
         func flushEntry() {
+            // gzip may store a name; xz, bzip2, zstd, lzma never do, so 7zz prints no
+            // "Path =". Name the single stream after the archive ("a.tar.xz" → "a.tar").
+            if entryFields["Path"] == nil, let header = headerBlocks.last, let archivePath = header["Path"] {
+                entryFields["Path"] = streamName(forArchive: archivePath)
+            }
             if let e = makeEntry(entryFields) { entries.append(e) }
             entryFields = [:]
         }
@@ -142,6 +147,18 @@ public enum SltParser {
         }
         info.errors = errors
         return ArchiveListing(info: info, entries: entries)
+    }
+
+    /// The name of the data inside a single-stream compressed file:
+    /// "a.tar.xz" → "a.tar", "a.txz"/"a.tbz2"/"a.tgz" → "a.tar", "report.pdf.xz" → "report.pdf", "x.bz2" → "x".
+    public static func streamName(forArchive archivePath: String) -> String {
+        let name = (archivePath.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+        let lower = name.lowercased()
+        for short in [".tgz", ".txz", ".tbz2", ".tbz", ".tzst", ".taz", ".tlz"] where lower.hasSuffix(short) && name.count > short.count {
+            return String(name.dropLast(short.count)) + ".tar"
+        }
+        let base = (name as NSString).deletingPathExtension
+        return base.isEmpty ? name : base
     }
 
     static func keyValue(_ line: String) -> (String, String)? {

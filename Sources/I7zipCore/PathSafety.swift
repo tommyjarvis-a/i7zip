@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 /// Why an archive entry is unsafe to extract.
 public enum UnsafeReason: String, Sendable, Equatable {
@@ -56,16 +61,72 @@ public enum PathSafety {
         return stack
     }
 
+    /// Resolve a path the way the filesystem would, expanding the archive's own
+    /// symlinks (`links`: normalized path → target) along the way, so chains such
+    /// as L1→".", L2→"L1/..", L3→"L2/.." are caught. Starts from `start`
+    /// components; returns nil if the result leaves the root or is absolute.
+    public static func resolveChained(start: [String], target: String, links: [String: String]) -> [String]? {
+        if target.hasPrefix("/") || target.hasPrefix("\\") { return nil }
+        if target.count >= 2, Array(target)[1] == ":", Array(target)[0].isLetter { return nil }
+        var stack = start
+        var queue = components(of: target)
+        var expansions = 0
+        while !queue.isEmpty {
+            let c = queue.removeFirst()
+            if c == ".." {
+                if stack.isEmpty { return nil }
+                stack.removeLast()
+                continue
+            }
+            stack.append(c)
+            if let t = links[stack.joined(separator: "/")] {
+                expansions += 1
+                if expansions > 40 { return nil } // loop
+                if t.hasPrefix("/") || t.hasPrefix("\\") { return nil }
+                if t.count >= 2, Array(t)[1] == ":", Array(t)[0].isLetter { return nil }
+                stack.removeLast()
+                queue = components(of: t) + queue
+            }
+        }
+        return stack
+    }
+
+    /// Entry paths that occur more than once, compared case-insensitively
+    /// (macOS volumes usually are). Directories repeated as folders are fine.
+    public static func duplicatePaths(_ entries: [ArchiveEntry]) -> [String] {
+        var seen: [String: Bool] = [:] // folded path → isDirectory
+        var dups: [String] = []
+        for e in entries {
+            let key = components(of: e.path).joined(separator: "/").lowercased()
+            guard !key.isEmpty else { continue }
+            if let wasDir = seen[key] {
+                if !(wasDir && e.isDirectory) { dups.append(e.path) }
+            } else {
+                seen[key] = e.isDirectory
+            }
+        }
+        return dups
+    }
+
     /// Validate a listing (or the selected subset). Symlinks whose target is
     /// known (tar, some zips) are resolved; links without a reported target
     /// (7z) are verified after extraction instead (`verifyTree`).
     public static func validate(_ entries: [ArchiveEntry]) -> [UnsafeEntry] {
         var issues: [UnsafeEntry] = []
+        var links: [String: String] = [:]
+        for e in entries where e.isSymlink {
+            if let t = e.symlinkTarget { links[components(of: e.path).joined(separator: "/")] = t }
+        }
         for e in entries {
             if let r = check(path: e.path) {
                 issues.append(UnsafeEntry(path: e.path, reason: r)); continue
             }
-            if e.isSymlink, let t = e.symlinkTarget, resolveLink(entryPath: e.path, target: t) == nil {
+            let comps = components(of: e.path)
+            if e.isSymlink, let t = e.symlinkTarget,
+               resolveLink(entryPath: e.path, target: t) == nil || resolveChained(start: Array(comps.dropLast()), target: t, links: links) == nil {
+                issues.append(UnsafeEntry(path: e.path, reason: .symlinkEscapes))
+            } else if comps.count > 1, resolveChained(start: [], target: comps.dropLast().joined(separator: "/"), links: links) == nil {
+                // The entry would be written through a link chain that leaves the destination.
                 issues.append(UnsafeEntry(path: e.path, reason: .symlinkEscapes))
             }
             if let h = e.hardLinkTarget, check(path: h) != nil {
@@ -75,12 +136,21 @@ public enum PathSafety {
         return issues
     }
 
+    /// The canonical path (all symlinks resolved), or nil if it doesn't exist.
+    static func realPath(_ path: String) -> String? {
+        guard let p = realpath(path, nil) else { return nil }
+        defer { free(p) }
+        return String(cString: p)
+    }
+
     /// Walk an extracted tree without following links. Any symlink whose
-    /// target (resolved against its own directory) lands outside `root`
-    /// is reported. Returns relative paths of offending links.
+    /// target lands outside `root` is reported: lexically (against its own
+    /// directory) and, when it resolves, by the real filesystem path, which
+    /// follows link chains. Returns relative paths of offending links.
     public static func verifyTree(root: URL) -> [UnsafeEntry] {
         let fm = FileManager.default
         let rootPath = root.standardizedFileURL.path
+        let realRoot = realPath(rootPath) ?? rootPath
         var issues: [UnsafeEntry] = []
         func walk(_ dir: String, rel: String) {
             guard let names = try? fm.contentsOfDirectory(atPath: dir) else { return }
@@ -90,7 +160,11 @@ public enum PathSafety {
                 guard let attrs = try? fm.attributesOfItem(atPath: full), let type = attrs[.type] as? FileAttributeType else { continue }
                 if type == .typeSymbolicLink {
                     let target = (try? fm.destinationOfSymbolicLink(atPath: full)) ?? "/"
-                    if resolveLink(entryPath: relPath, target: target) == nil {
+                    var escapes = resolveLink(entryPath: relPath, target: target) == nil
+                    if !escapes, let real = realPath(full) {
+                        escapes = !(real == realRoot || real.hasPrefix(realRoot.hasSuffix("/") ? realRoot : realRoot + "/"))
+                    }
+                    if escapes {
                         issues.append(UnsafeEntry(path: relPath, reason: .symlinkEscapes))
                     }
                 } else if type == .typeDirectory {

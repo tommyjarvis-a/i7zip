@@ -66,7 +66,11 @@ public struct TestResult: Sendable {
 /// High-level operations on top of `SevenZip`. Platform independent.
 public struct ArchiveService: Sendable {
     public let sevenZip: SevenZip
-    public init(sevenZip: SevenZip) { self.sevenZip = sevenZip }
+    /// Used to carry the archive's quarantine flag onto everything extracted from it.
+    public let xattrs: any ExtendedAttributes
+    public init(sevenZip: SevenZip, xattrs: any ExtendedAttributes = SystemExtendedAttributes()) {
+        self.sevenZip = sevenZip; self.xattrs = xattrs
+    }
 
     static let stagingPrefix = ".i7zip-staging-"
     static let partialPrefix = ".i7zip-partial-"
@@ -92,6 +96,8 @@ public struct ArchiveService: Sendable {
                 let r = try await sevenZip.run(ArgumentBuilder.extract(archive: url.path, output: tmp.path), password: nil, job: job, onProgress: progressAdapter(onProgress))
                 if let e = SevenZip.classify(r, passwordGiven: false) { throw e }
                 let innerURL = tmp.appendingPathComponent(PathSafety.components(of: inner.path)[0])
+                // The unpacked inner tar is derived from the (possibly quarantined) download.
+                try Quarantine.propagate(from: url, to: [tmp], xattrs: xattrs)
                 (listing, headersEncrypted) = try await list(innerURL, password: nil, job: job)
                 if listing.info.type.lowercased() == "tar" {
                     opened = OpenedArchive(displayURL: url, workingURL: innerURL, listing: listing, headersEncrypted: false, tempDirectory: tmp, outerType: opened.listing.info.type)
@@ -148,6 +154,12 @@ public struct ArchiveService: Sendable {
         }
         let issues = PathSafety.validate(entries)
         if !issues.isEmpty { throw SevenZipError.unsafeEntries(issues) }
+        // Same name twice (or names that differ only in case, which collide on a
+        // case-insensitive Mac volume): 7zz renames the extra copies (-aou), never overwrites.
+        let dups = PathSafety.duplicatePaths(entries)
+        if !dups.isEmpty {
+            result.warnings.append("\(dups.count) item(s) have the same name as another item in the archive (possibly differing only in case); the extra copies were saved with a “_1” suffix: " + dups.prefix(5).joined(separator: ", "))
+        }
 
         // 2. Extract into a hidden staging directory inside the destination.
         var isDir: ObjCBool = false
@@ -212,7 +224,12 @@ public struct ArchiveService: Sendable {
             }
         }
 
-        // 5. Move into place, asking before replacing anything.
+        // 5. Quarantine: everything extracted from a quarantined archive gets the
+        //    same com.apple.quarantine value (Archive Utility behaviour), before it
+        //    leaves staging, so Gatekeeper still checks apps and scripts inside.
+        try Quarantine.propagate(from: archive.displayURL, to: moves.map { $0.0 }, xattrs: xattrs)
+
+        // 6. Move into place, asking before replacing anything.
         var applyAll: ConflictChoice? = nil
         for (src, name) in moves {
             var dest = destination.appendingPathComponent(name)
@@ -248,9 +265,14 @@ public struct ArchiveService: Sendable {
     public func extractForDrag(_ archive: OpenedArchive, password: String?, archivePath: String) async throws -> URL {
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("i7zip-drag-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        let r = try await extract(archive, password: password, selection: [archivePath], destination: tmp, conflict: { _ in ConflictDecision(.keepBoth) })
-        guard let url = r.extracted.first else { throw SevenZipError.failed(code: 2, message: "Nothing was extracted.") }
-        return url
+        do {
+            let r = try await extract(archive, password: password, selection: [archivePath], destination: tmp, conflict: { _ in ConflictDecision(.keepBoth) })
+            guard let url = r.extracted.first else { throw SevenZipError.failed(code: 2, message: "Nothing was extracted.") }
+            return url
+        } catch {
+            try? FileManager.default.removeItem(at: tmp) // leave no empty temp folder behind
+            throw error
+        }
     }
 
     // MARK: Test
@@ -303,7 +325,8 @@ public struct ArchiveService: Sendable {
         defer { try? fm.removeItem(at: partial) }
         let out = partial.appendingPathComponent(final.lastPathComponent)
 
-        let args = ArgumentBuilder.create(output: out.path, items: items.map { $0.path }, options: options)
+        // Exclude our own partial folder, in case the destination is inside an item being compressed.
+        let args = ArgumentBuilder.create(output: out.path, items: items.map { $0.path }, options: options, exclude: [partial.lastPathComponent])
         let handler: (@Sendable (ProgressUpdate) -> Void)? = onProgress.map { cb in
             { @Sendable u in cb(OperationProgress(percent: u.percent, currentFile: u.currentFile, outputBytes: Self.directorySize(partial))) }
         }

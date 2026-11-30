@@ -16,6 +16,16 @@ public struct CreateOptions: Sendable, Equatable {
     }
 
     public var hasPassword: Bool { !(password ?? "").isEmpty }
+
+    /// Default archive name for the Create sheet. gzip/xz wrap one file and xz
+    /// stores no name, so they keep the file's extension ("report.pdf" →
+    /// "report.pdf.xz"); other formats drop it ("report.7z"). Folders keep their name.
+    public static func defaultName(forItems items: [URL], isDirectory: Bool, format: CreateFormat) -> String {
+        guard items.count == 1, let first = items.first else { return "Archive" }
+        var name = (isDirectory || format.singleFileOnly) ? first.lastPathComponent : first.deletingPathExtension().lastPathComponent
+        if name.hasPrefix(".") { name = String(name.drop(while: { $0 == "." })) }
+        return name.isEmpty ? "Archive" : name
+    }
     /// Effective: only 7z with a password can encrypt names.
     public var effectiveEncryptNames: Bool { format.supportsEncryptedNames && hasPassword && encryptFileNames }
     public var fileName: String { "\(name).\(format.fileExtension)" }
@@ -55,10 +65,12 @@ public enum ArgumentBuilder {
     /// Extract into `output` (the staging directory). `items` limits the
     /// extraction to those archive paths (folders include their contents).
     public static func extract(archive: String, output: String, items: [String] = []) -> [String] {
-        ["x", "-o" + output, "-y", "-spd"] + progress + common + ["--", archive] + items
+        // -aou: never overwrite inside staging; a duplicate name gets "_1" (staging starts empty).
+        ["x", "-o" + output, "-y", "-aou", "-spd"] + progress + common + ["--", archive] + items
     }
 
-    public static func create(output: String, items: [String], options: CreateOptions) -> [String] {
+    /// `exclude`: names left out wherever they occur (`-xr!name`; literal, since -spd turns wildcards off).
+    public static func create(output: String, items: [String], options: CreateOptions, exclude: [String] = []) -> [String] {
         var a = ["a", "-t" + options.format.typeSwitch]
         if options.format.supportsLevel { a.append("-mx=\(options.level.rawValue)") }
         if options.format.supportsPassword && options.hasPassword {
@@ -68,6 +80,7 @@ public enum ArgumentBuilder {
         }
         if let v = options.volumes.switchValue { a.append("-v" + v) }
         if !options.format.singleFileOnly { a.append("-snl") } // store symlinks as links, never follow them
+        a += exclude.map { "-xr!" + $0 }
         a += ["-spd"] + progress + common + ["--", output] + items
         return a
     }

@@ -207,20 +207,46 @@ public struct SevenZip: Sendable {
         return .failed(code: r.exitCode, message: errorMessage(from: text))
     }
 
-    /// The meaningful error lines from 7zz output.
+    /// The meaningful error lines from 7zz output, in plain words where possible.
     public static func errorMessage(from text: String) -> String {
         let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
         var picked: [String] = []
+        func add(_ raw: String) {
+            let parts = raw.components(separatedBy: " : ")
+            // "ERROR: /path/x.7z : /path/x.7z" says nothing; the details follow in ERRORS:.
+            if parts.count == 2 && parts[0] == parts[1] { return }
+            let msg = friendly(raw)
+            if !msg.isEmpty && !picked.contains(msg) { picked.append(msg) }
+        }
         var takeNext = false
+        var inBlock = false
         for l in lines {
-            if l.hasPrefix("ERROR:") || l.hasPrefix("System ERROR:") || l.hasPrefix("WARNING:") || l.hasPrefix("Command Line Error:") {
-                let rest = l.drop(while: { $0 != ":" }).dropFirst().trimmingCharacters(in: .whitespaces)
-                if rest.isEmpty { takeNext = true } else { picked.append(rest) }
+            if l == "ERRORS:" || l == "WARNINGS:" { inBlock = true; continue }
+            if inBlock {
+                if l.isEmpty || l.hasPrefix("Errors:") || l.hasPrefix("Warnings:") { inBlock = false } else { add(l) }
                 continue
             }
-            if takeNext && !l.isEmpty { picked.append(l); takeNext = false }
+            if l.hasPrefix("ERROR:") || l.hasPrefix("System ERROR:") || l.hasPrefix("Open ERROR:") || l.hasPrefix("WARNING:") || l.hasPrefix("Command Line Error:") {
+                let rest = l.drop(while: { $0 != ":" }).dropFirst().trimmingCharacters(in: .whitespaces)
+                if rest.isEmpty { takeNext = true } else { add(rest) }
+                continue
+            }
+            if takeNext && !l.isEmpty { add(l); takeNext = false }
         }
         return picked.prefix(6).joined(separator: "\n")
+    }
+
+    /// 7zz's terse phrases → something a person can act on.
+    static func friendly(_ line: String) -> String {
+        let l = line.lowercased()
+        if l == "is not archive" || l.hasPrefix("cannot open the file as") || l.hasSuffix(": cannot open the file as archive") {
+            return "This file isn’t an archive 7-Zip can read, or it is badly damaged."
+        }
+        if l == "unexpected end of archive" { return "The archive is incomplete: it was cut short, or a volume is missing." }
+        if l.hasPrefix("missing volume") { return "A volume of this split archive is missing." }
+        if l.hasPrefix("headers error") { return "The archive’s headers are damaged." }
+        if l.hasPrefix("data error") || l.hasPrefix("crc failed") { return line + " (the archive is damaged)" }
+        return line
     }
 
     /// "Dangerous link path was ignored : src/sub/link : ../a.txt" → ["src/sub/link"]

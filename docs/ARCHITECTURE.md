@@ -48,8 +48,8 @@ file.
 |---|---|
 | List | `l -slt -sccUTF-8 -- ARCHIVE` |
 | Test | `t -bsp1 -bso0 -bse2 -sccUTF-8 -- ARCHIVE` |
-| Extract | `x -o<staging> -y -spd -bsp1 -bso0 -bse2 -sccUTF-8 -- ARCHIVE [items…]` |
-| Create | `a -t<7z\|zip\|tar\|gzip\|xz> [-mx=N] [-mhe=on\|off] [-mem=AES256] [-p] [-v<size>] [-snl] -spd -bsp1 -bso0 -bse2 -sccUTF-8 -- OUT ITEMS…` |
+| Extract | `x -o<staging> -y -aou -spd -bsp1 -bso0 -bse2 -sccUTF-8 -- ARCHIVE [items…]` |
+| Create | `a -t<7z\|zip\|tar\|gzip\|xz> [-mx=N] [-mhe=on\|off] [-mem=AES256] [-p] [-v<size>] [-snl] -xr!.i7zip-partial-<uuid> -spd -bsp1 -bso0 -bse2 -sccUTF-8 -- OUT ITEMS…` |
 | Add | `a -snl -spd [-mhe=…] [-mem=AES256] [-p] -bsp1 -bso0 -bse2 -sccUTF-8 -- ARCHIVE ITEMS…` |
 
 `-bsp1` sends the progress line to stdout, `-bso0` silences the normal log and
@@ -100,14 +100,26 @@ Wrong password detection: 7zz prints "Wrong password" (data or headers) or
    absolute paths (`/x`, `C:\x`), any `..` component (with `/` or `\` as
    separators), empty paths, NUL; symlinks whose reported target (tar) resolves
    outside the archive root; hard links to unsafe paths. Any hit refuses the
-   whole extraction with a list of the offending entries. (7z and zip listings
+   whole extraction with a list of the offending entries. Link targets are
+   resolved through the archive's own links (`resolveChained`), so chains like
+   `L1→.`, `L2→L1/..` are caught, as are entries written through such a chain.
+   Duplicate names (also case-only differences) get a warning; 7zz runs with
+   `-aou`, so a second copy is saved as `name_1` instead of overwriting. (7z and zip listings
    don't report link targets, so those are checked in step 3.)
 2. **Staging**: 7zz extracts into `DEST/.i7zip-staging-<uuid>/` (same volume,
    so the final move is a rename). 7zz 26.06 also refuses "dangerous" links on
    its own (any link with `..`), leaving an empty placeholder and exit code 2;
    i7zip removes the placeholder and reports a warning instead of failing.
 3. **Post-check** (`PathSafety.verifyTree`): walk the staging folder without
-   following links; any symlink that resolves outside it fails the extraction.
+   following links; any symlink that resolves outside it — lexically, or by its
+   real path via `realpath`, which follows chains — fails the extraction.
+3b. **Quarantine** (`Quarantine.swift`): if the archive carries
+   `com.apple.quarantine`, the same value is set (getxattr/setxattr,
+   no-follow) on every file and folder about to leave staging, so Gatekeeper
+   still checks apps and scripts from a downloaded archive. This covers extract,
+   drag-out and double-click Open (both use `extractForDrag`) and the inner tar
+   unpacked for `.tar.gz`-style archives. A failure on a file or folder stops
+   the extraction. `LSFileQuarantineEnabled` is set in Info.plist as well.
 4. **Move** each top-level result (or each selected item, without its parent
    folders) into the destination. Several top-level items from "extract all"
    are wrapped in a folder named after the archive. Existing names prompt
@@ -185,3 +197,5 @@ and deletes the file.
 - Add puts items at the archive root; no delete/rename inside archives.
 - The Quick Actions and drag-out to Finder can only be verified on a Mac.
 - No App Sandbox / notarization yet (ad-hoc signature by default).
+- `I7ZIP_7ZZ` (swap the 7zz binary) is honoured only in debug builds and by the
+  `i7zip-selftest` / `swift test` tools, never by the release app.

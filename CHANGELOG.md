@@ -23,3 +23,13 @@ First alpha of i7zip, an unofficial macOS interface for 7-Zip.
 - Packaging: the 7-Zip License.txt check is deterministic (SHA-256 in
   `packaging/7zz.lock` plus an exact compare with THIRD-PARTY-NOTICES.txt), and
   the Mac build fails if the XCTest suite runs 0 tests or any test fails.
+- Security: files extracted, dragged out or opened from a quarantined
+  (downloaded) archive keep its `com.apple.quarantine` flag, so Gatekeeper
+  still checks them. Symlink chains are resolved before and after extraction.
+- `.tar.xz`, `.txz`, `.tar.bz2` and `.tbz2` browse the tar inside, like
+  `.tar.gz`; plain `.xz`/`.bz2` files list their one file.
+- Duplicate names inside an archive are kept as `name_1` with a warning
+  instead of overwriting; compressing a folder into itself no longer adds the
+  temporary folder; gz/xz keep the file's extension in the default name;
+  clearer messages for damaged or truncated archives; About shows
+  "Version 0.1.0 (alpha)".

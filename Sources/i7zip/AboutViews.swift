@@ -15,7 +15,7 @@ struct AboutView: View {
                 .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
                 .padding(.top, 28)
             Text("i7zip").font(.system(size: 20, weight: .semibold)).tracking(-0.6).padding(.top, 14)
-            Text("Version \(AppInfo.version)").font(.system(size: 13)).foregroundStyle(Theme.muted).padding(.top, 2)
+            Text("Version \(AppInfo.displayVersion)").font(.system(size: 13)).foregroundStyle(Theme.muted).padding(.top, 2)
             VStack(spacing: 3) {
                 Text("Powered by 7-Zip").font(.system(size: 13, weight: .semibold))
                 Text("7-Zip by Igor Pavlov ([7-zip.org](https://www.7-zip.org)) is used under the GNU LGPL.")
