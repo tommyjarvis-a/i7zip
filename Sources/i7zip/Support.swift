@@ -83,11 +83,11 @@ enum Keychain {
             add[kSecValueData as String] = data
             add[kSecAttrLabel as String] = "i7zip archive password"
             add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
-            SecItemAdd(add as CFDictionary, nil)
+            _ = SecItemAdd(add as CFDictionary, nil)
         }
     }
 
-    static func delete(for url: URL) { SecItemDelete(query(url) as CFDictionary) }
+    static func delete(for url: URL) { _ = SecItemDelete(query(url) as CFDictionary) }
 }
 
 /// Finder Quick Actions. The bundled .workflow services write the selected

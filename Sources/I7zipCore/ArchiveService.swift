@@ -305,7 +305,7 @@ public struct ArchiveService: Sendable {
 
         let args = ArgumentBuilder.create(output: out.path, items: items.map { $0.path }, options: options)
         let handler: (@Sendable (ProgressUpdate) -> Void)? = onProgress.map { cb in
-            { u in cb(OperationProgress(percent: u.percent, currentFile: u.currentFile, outputBytes: Self.directorySize(partial))) }
+            { @Sendable u in cb(OperationProgress(percent: u.percent, currentFile: u.currentFile, outputBytes: Self.directorySize(partial))) }
         }
         let r = try await sevenZip.run(args, password: options.hasPassword ? options.password : nil, job: job, onProgress: handler)
         if let e = SevenZip.classify(r, passwordGiven: options.hasPassword) { throw e }
@@ -359,7 +359,7 @@ public struct ArchiveService: Sendable {
     }
 
     /// Self-tests turn this off so they don't fill the user's Trash.
-    nonisolated(unsafe) public static var replaceUsesTrash = true
+    public static var replaceUsesTrash = true
 
     /// Replace = move the old item to the Trash (macOS), so nothing is lost by accident.
     static func discard(_ url: URL) throws {

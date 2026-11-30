@@ -36,7 +36,7 @@ Status: **0.1.0-alpha** — first test build. Expect rough edges.
 ## Requirements
 
 - macOS 14 Sonoma or later, Apple silicon (arm64).
-- To build: Xcode Command Line Tools (`xcode-select --install`). Full Xcode isn't
+- To build: Xcode Command Line Tools 16 or later (Swift 6 toolchain, macOS 15 SDK; `xcode-select --install`). Full Xcode isn't
   needed. No Homebrew.
 
 ## Build
